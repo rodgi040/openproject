@@ -5,8 +5,9 @@ require "#{File.dirname(__FILE__)}/../spec_helper"
 RSpec.describe "Flightplan question answer", :skip_csrf, type: :rails_request do
   let(:project) { create(:project) }
   let(:role) { create(:project_role, permissions: %i[view_work_packages add_work_package_comments]) }
-  let(:author) { create(:user, member_with_roles: { project => role }) }
-  let(:admin) { create(:admin, member_with_roles: { project => role }) }
+  # OP#4663: die Meldungen sind lokalisiert; die Factory legt Nutzer mit "en" an, die Erwartungen sind deutsch.
+  let(:author) { create(:user, language: "de", member_with_roles: { project => role }) }
+  let(:admin) { create(:admin, language: "de", member_with_roles: { project => role }) }
   let(:work_package) { create(:work_package, project:, author:) }
   let!(:question) do
     Flightplan::Question.create!(
