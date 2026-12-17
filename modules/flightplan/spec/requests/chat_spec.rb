@@ -18,8 +18,11 @@ RSpec.describe "Flightplan chat thread", type: :rails_request do
     expect(response).to have_http_status(:redirect), "#{response.status} #{response.body[0, 600]}"
   end
 
+  # OP#4663: der globale Token, wie ihn der Chat-Client sendet (data-csrf, flightplan.js). Das erste versteckte Feld
+  # authenticity_token der Startseite gehört zum Freigabeformular und ist ein Token je Formular (per_form_csrf_tokens),
+  # nur für POST /flightplan/approvals gültig; mit ihm meldete Rails hier ungültiges CSRF und meldete den Nutzer ab.
   def token_from(page)
-    page[/name="authenticity_token" value="([^"]+)"/, 1] || page[/name="csrf-token" content="([^"]+)"/, 1]
+    page[/data-csrf="([^"]+)"/, 1] || page[/name="csrf-token" content="([^"]+)"/, 1]
   end
 
   def with_csrf
