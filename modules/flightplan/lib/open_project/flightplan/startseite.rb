@@ -17,8 +17,11 @@ module OpenProject
       def flightplan_startseite
         return unless User.current.logged?
 
-        if User.current.admin?
+        # OP#4463: das Dashboard auch mit der globalen Berechtigung view_flightplan_dashboard; der Rest bleibt Admin.
+        if ::Flightplan::DashboardAccess.allowed?(User.current)
           @dashboard = ::Flightplan::Dashboard.load(user: User.current, params: params.permit(:bereich))
+        end
+        if User.current.admin?
           @approval_state = ::Flightplan::Approvals.availability(User.current)
           @chat_tickets = ::Flightplan::ChatTickets.load(User.current)
           @acceptance = ::Flightplan::Acceptance.load(user: User.current)

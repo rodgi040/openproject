@@ -17,8 +17,11 @@
             <dd><span class="fp-dash-num"><%= key ? link_to(tile[:blocked], dash_path.(bereich: key, anchor: "fp-dash-attention-title"), data: { turbo: false }) : tile[:blocked] %></span></dd></div>
           <div data-stat="questions"><dt><%= t("flightplan.dashboard.tiles.questions") %></dt>
             <dd><span class="fp-dash-num"><%# OP#1722: Link springt zu „Aufmerksamkeit“, gefiltert auf den Bereich (Rückfragen stehen dort). %><%= tile[:project_identifiers].any? && key ? link_to(tile[:questions], dash_path.(bereich: key, anchor: "fp-dash-attention-title"), data: { turbo: false }) : tile[:questions] %></span></dd></div>
+          <%# OP#4463: Agentenzahl kommt aus dem instanzweiten Dispatch-Snapshot und verlinkt in die Statusleiste: nur Admins. %>
+          <% if User.current.admin? %>
           <div data-stat="agents"><dt><%= t("flightplan.dashboard.tiles.agents") %></dt>
             <dd><% if tile[:agents].nil? %><span class="fp-dash-off"><%= t("flightplan.dashboard.not_active") %></span><% else %><span class="fp-dash-num"><%= link_to(tile[:agents], "#fp-tile-agents") %></span><% end %></dd></div>
+          <% end %>
         </dl>
         <ul class="fp-dash-projects">
           <% tile[:projects].each do |project| %>

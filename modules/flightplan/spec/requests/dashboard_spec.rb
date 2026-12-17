@@ -352,6 +352,62 @@ RSpec.describe "Flightplan dashboard", :skip_csrf, type: :rails_request do
     end
   end
 
+  # OP#4463: Mit der globalen Berechtigung sieht ein Nicht-Admin das Dashboard, aber nur Pakete aus seinen Projekten
+  # und ohne Freigabe-Bedienung.
+  describe "as a project member with the global permission view_flightplan_dashboard" do
+    let(:role) { create(:project_role, permissions: %i[view_work_packages]) }
+    let(:viewer) do
+      create(:user, language: "de", member_with_roles: { ada => role }, global_permissions: [:view_flightplan_dashboard])
+    end
+
+    current_user { viewer }
+
+    it "lists only packages of visible projects and offers no approval" do
+      get "/"
+      expect(response).to have_http_status(:ok), response.body
+      expect(response.body).to include('id="fp-dashboard"')
+      ada_table = response.body[/data-bereich-table="ADA MAIN">.*?<\/table>/m]
+      expect(ada_table).to include("Wartet Eins", "Start Drei")
+      expect(response.body).not_to include("Frage Zwei", "Alt Vier", "alert(1)")
+      expect(response.body).not_to include('id="fp-approve-bulk"', 'data-fp-shadow')
+    end
+
+    it "changes nothing" do
+      expect { get "/" }.not_to change { [WorkPackage.maximum(:updated_at), Journal.count] }
+    end
+
+    it "shows each visible question exactly once, also on a closed package" do
+      open_question = Flightplan::Question.create!(work_package: waiting_wp, author: agent, question: "Sichtbare Frage", status: "open")
+      get "/"
+      expect(response.body.scan(/id="q-#{open_question.id}"/).size).to eq(1)
+      expect(response.body).to include("Sichtbare Frage", "Zu spaet")
+      expect(response.body).not_to include("Offene Frage")
+    end
+
+    it "drops a project's rows right after its role is removed (no per-user cache)" do
+      get "/"
+      expect(response.body).to include("Wartet Eins")
+      Member.where(principal: viewer, project: ada).destroy_all
+      get "/"
+      expect(response.body).not_to include("Wartet Eins")
+    end
+
+    it "derives „Start fehlgeschlagen“ only from notes the user may see (internal notes need view_internal_comments)" do
+      dispatcher = create(:user, login: "dispatcher")
+      internal = create(:work_package, project: ada, author: admin, status: waiting, subject: "Intern Zwoelf")
+      public_note = create(:work_package, project: ada, author: admin, status: waiting, subject: "Offen Dreizehn")
+      [internal, public_note].each { |wp| backdate(wp, 1.day.ago) }
+      { internal => true, public_note => false }.each do |wp, restricted|
+        wp.journals.order(:version).last
+          .update_columns(notes: "<!-- fp-op-alarm:start:#{wp.id} -->", user_id: dispatcher.id, restricted:)
+      end
+      get "/"
+      table = response.body[/data-bereich-table="ADA MAIN">.*?<\/table>/m]
+      expect(table[/<tr data-wp="#{internal.id}"[^>]*>.*?<\/tr>/m]).not_to include("Start fehlgeschlagen")
+      expect(table[/<tr data-wp="#{public_note.id}"[^>]*>.*?<\/tr>/m]).to include("Start fehlgeschlagen")
+    end
+  end
+
   describe "anonymous" do
     current_user { User.anonymous }
 

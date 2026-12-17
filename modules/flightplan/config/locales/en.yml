@@ -1,4 +1,5 @@
 en:
+  permission_view_flightplan_dashboard: "View ADA Dashboard"
   flightplan:
     label: Flightplan
     intro: Flightplan
@@ -232,7 +233,7 @@ en:
         waiting: "Waiting"
         review: "Review"
         working: "Agent working"
-      dashboard_admin_only: "Only administrators see the ADA Dashboard."
+      dashboard_admin_only: "Only administrators and accounts with the permission „View ADA Dashboard“ see the ADA Dashboard."
       dashboard_member: "Your open questions and the board of your projects are listed below."
     worklist:
       title: "Work list"
