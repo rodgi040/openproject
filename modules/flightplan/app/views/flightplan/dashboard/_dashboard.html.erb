@@ -6,7 +6,7 @@
     <p class="fp-dash-hint" id="fp-approval-off" data-state="<%= @approval_state %>"><%= t("flightplan.approvals.unavailable.#{@approval_state}", env: Flightplan::Approvals::HUMAN_LOGINS_ENV) %></p>
   <% end %>
   <div class="fp-widgets" data-fp-widgets>
-    <% Flightplan::WidgetFilters::ORDER.each do |key| %>
+    <% (User.current.admin? ? Flightplan::WidgetFilters::ORDER : Flightplan::WidgetFilters::VIEWER_ORDER).each do |key| %>
       <%= render "flightplan/dashboard/widgets/#{key}" %>
     <% end %>
   </div>

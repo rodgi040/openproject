@@ -27,8 +27,11 @@
   <% any_approvable = @approval_state == :ok && groups.any? { |group| group[:rows].any? { |row| row[:approvable] } } %>
   <%# OP#1708: Das Freigabeformular ist leer und wird über das Attribut form= bedient, weil die Zeilen jetzt eigene
       Antwortformulare enthalten (Formulare dürfen nicht verschachtelt sein). %>
-  <%= form_with url: flightplan_approvals_create_path, method: :post, id: "fp-approve-form", local: true, data: { turbo: false } do %>
-    <%= hidden_field_tag :bereich, @dashboard.selected_bereich, id: nil %>
+  <%# OP#4463: Das Formular nur, wo Freigaben überhaupt gehen (Admin: @approval_state gesetzt). %>
+  <% if @approval_state %>
+    <%= form_with url: flightplan_approvals_create_path, method: :post, id: "fp-approve-form", local: true, data: { turbo: false } do %>
+      <%= hidden_field_tag :bereich, @dashboard.selected_bereich, id: nil %>
+    <% end %>
   <% end %>
   <% if any_approvable %>
     <p class="fp-dash-bulk">

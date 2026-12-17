@@ -245,7 +245,9 @@ RSpec.describe "Flightplan Startseite", :skip_csrf,
       expect(content.at_css("#fp-home > .fp-home-main [data-fp-chat-admin-only]")).to be_present
       expect(content.at_css(".fp-home-chat, [data-fp-viewbar], [data-fp-split-handle], [data-fp-strip]")).to be_nil
       expect(content.at_css("[data-fp-left-views], [data-fp-left-view='worklist'], #fp-inbox, [data-fp-shadow]")).to be_nil
-      expect(content.at_css("#fp-approve-bulk, #fp-approval-off")).to be_nil
+      expect(content.at_css("#fp-approve-bulk, #fp-approval-off, form#fp-approve-form")).to be_nil
+      # Statusleiste (Slots, Warteschlange, Betrieb) ist instanzweit und bleibt Admin.
+      expect(content.at_css("[data-fp-widget='status'], #fp-tile-agents, [data-tile='health']")).to be_nil
       expect(response.body).not_to include("<iframe", "localhost:8092/chat/", "data-fp-chat-tickets")
       expect_no_upstream_blocks
     end
@@ -265,6 +267,13 @@ RSpec.describe "Flightplan Startseite", :skip_csrf,
     end
 
     it "sends the visitor of the old dashboard address to the login (OP#4463)" do
+      get "/flightplan/dashboard"
+      expect(response).to redirect_to(%r{/login})
+    end
+  end
+
+  describe "anonymous without login_required", with_settings: { login_required: false } do
+    it "still sends the visitor of the old dashboard address to the login (OP#4463)" do
       get "/flightplan/dashboard"
       expect(response).to redirect_to(%r{/login})
     end
