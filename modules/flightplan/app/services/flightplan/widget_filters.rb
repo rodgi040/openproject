@@ -14,8 +14,9 @@ module Flightplan
     # Für Nicht-Admins (kein Dashboard, OP#1673/OP#1674).
     MEMBER_ORDER = %w[questions board].freeze
     # OP#4463: Nicht-Admins mit der Berechtigung view_flightplan_dashboard. Ohne Statusleiste: Slots, Warteschlange und
-    # Betrieb (Prüfungen, Versionen) sind instanzweit und bleiben Admin. Rückfragen stehen in „Aufmerksamkeit“ wie bei Admins.
-    VIEWER_ORDER = %w[overview board attention].freeze
+    # Betrieb (Prüfungen, Versionen) sind instanzweit und bleiben Admin. Rückfragen stehen im eigenen Widget wie bei
+    # Mitgliedern (auch an geschlossenen Paketen), „Aufmerksamkeit“ zeigt sie dann nicht noch einmal (DOM-IDs q-<id>).
+    VIEWER_ORDER = %w[overview board attention questions].freeze
 
     attr_reader :entries
 

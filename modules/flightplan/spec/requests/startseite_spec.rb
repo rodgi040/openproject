@@ -247,7 +247,8 @@ RSpec.describe "Flightplan Startseite", :skip_csrf,
       expect(content.at_css("[data-fp-left-views], [data-fp-left-view='worklist'], #fp-inbox, [data-fp-shadow]")).to be_nil
       expect(content.at_css("#fp-approve-bulk, #fp-approval-off, form#fp-approve-form")).to be_nil
       # Statusleiste (Slots, Warteschlange, Betrieb) ist instanzweit und bleibt Admin.
-      expect(content.at_css("[data-fp-widget='status'], #fp-tile-agents, [data-tile='health']")).to be_nil
+      expect(content.at_css("[data-fp-statusbar], #fp-tile-agents, [data-tile='health'], [data-stat='agents']")).to be_nil
+      expect(content.at_css("#fp-dashboard [data-fp-widget='questions']")).to be_present
       expect(response.body).not_to include("<iframe", "localhost:8092/chat/", "data-fp-chat-tickets")
       expect_no_upstream_blocks
     end

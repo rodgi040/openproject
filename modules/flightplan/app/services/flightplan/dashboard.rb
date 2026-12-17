@@ -54,12 +54,15 @@ module Flightplan
     end
 
     def load
+      # OP#4463: Nur für Admins gecacht. Für Konten mit view_flightplan_dashboard hängt das Ergebnis an Projektrollen;
+      # nach einem Rechteentzug soll keine alte Zeile mehr erscheinen, also rechnet jeder Aufruf neu.
+      cacheable = @user.admin?
       key = self.class.cache_key(@user.id)
-      data = Rails.cache.read(key)
+      data = cacheable ? Rails.cache.read(key) : nil
       if data.nil?
         data = compute
         # Fehlt ein Statusname, wird nichts gecacht (die Seite warnt und rechnet bei jedem Aufruf neu).
-        Rails.cache.write(key, data, expires_in: CACHE_SECONDS.seconds) if data[:missing_statuses].empty?
+        Rails.cache.write(key, data, expires_in: CACHE_SECONDS.seconds) if cacheable && data[:missing_statuses].empty?
       end
       @rows = data[:rows]
       @tiles = data[:tiles]
@@ -320,12 +323,24 @@ module Flightplan
         .where(journable_type: "WorkPackage", journable_id: entered_at.keys, users: { login: FAILED_START_AUTHORS })
         .where("journals.created_at >= ?", @now - FAILED_START_DAYS.days)
         .where("journals.notes LIKE ? OR journals.notes LIKE ?", *FAILED_START_NOTES)
-        .pluck(:journable_id, "journals.created_at")
-      notes.each_with_object({}) do |(id, at), found|
+        .pluck(:journable_id, "journals.created_at", "journals.restricted")
+      internal_ok = internal_notes_visible(entered_at.keys)
+      notes.each_with_object({}) do |(id, at, restricted), found|
         next if at < entered_at[id]
+        # OP#4463: Interne Notizen zählen nur, wo der Nutzer interne Kommentare sehen darf (wie Journal#visible?).
+        next if restricted && !internal_ok.call(id)
 
         found[id] = [found[id], at].compact.max
       end
+    end
+
+    # Arbeitspakete, deren interne Kommentare der Nutzer sehen darf; Admins alle (eine Abfrage).
+    def internal_notes_visible(wp_ids)
+      return ->(_id) { true } if @user.admin?
+
+      allowed = WorkPackage.where(id: wp_ids, project_id: Project.allowed_to(@user, :view_internal_comments).select(:id))
+        .pluck(:id).to_set
+      ->(id) { allowed.include?(id) }
     end
 
     # Custom field "Master" (github | op) je Arbeitspaket, eine Abfrage.

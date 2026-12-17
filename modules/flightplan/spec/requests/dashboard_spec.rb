@@ -375,6 +375,37 @@ RSpec.describe "Flightplan dashboard", :skip_csrf, type: :rails_request do
     it "changes nothing" do
       expect { get "/" }.not_to change { [WorkPackage.maximum(:updated_at), Journal.count] }
     end
+
+    it "shows each visible question exactly once, also on a closed package" do
+      open_question = Flightplan::Question.create!(work_package: waiting_wp, author: agent, question: "Sichtbare Frage", status: "open")
+      get "/"
+      expect(response.body.scan(/id="q-#{open_question.id}"/).size).to eq(1)
+      expect(response.body).to include("Sichtbare Frage", "Zu spaet")
+      expect(response.body).not_to include("Offene Frage")
+    end
+
+    it "drops a project's rows right after its role is removed (no per-user cache)" do
+      get "/"
+      expect(response.body).to include("Wartet Eins")
+      Member.where(principal: viewer, project: ada).destroy_all
+      get "/"
+      expect(response.body).not_to include("Wartet Eins")
+    end
+
+    it "derives „Start fehlgeschlagen“ only from notes the user may see (internal notes need view_internal_comments)" do
+      dispatcher = create(:user, login: "dispatcher")
+      internal = create(:work_package, project: ada, author: admin, status: waiting, subject: "Intern Zwoelf")
+      public_note = create(:work_package, project: ada, author: admin, status: waiting, subject: "Offen Dreizehn")
+      [internal, public_note].each { |wp| backdate(wp, 1.day.ago) }
+      { internal => true, public_note => false }.each do |wp, restricted|
+        wp.journals.order(:version).last
+          .update_columns(notes: "<!-- fp-op-alarm:start:#{wp.id} -->", user_id: dispatcher.id, restricted:)
+      end
+      get "/"
+      table = response.body[/data-bereich-table="ADA MAIN">.*?<\/table>/m]
+      expect(table[/<tr data-wp="#{internal.id}"[^>]*>.*?<\/tr>/m]).not_to include("Start fehlgeschlagen")
+      expect(table[/<tr data-wp="#{public_note.id}"[^>]*>.*?<\/tr>/m]).to include("Start fehlgeschlagen")
+    end
   end
 
   describe "anonymous" do
