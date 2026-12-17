@@ -230,9 +230,42 @@ RSpec.describe "Flightplan Startseite", :skip_csrf,
     end
   end
 
+  # OP#4463: Mit der globalen Berechtigung view_flightplan_dashboard sieht ein Konto ohne Admin-Recht das Dashboard,
+  # aber weiter keinen Chat, keine Freigaben, keine Arbeitsliste, keine Abnahme-Zeilen und keine Schatten-Messung.
+  describe "as a user without admin rights but with the global permission view_flightplan_dashboard" do
+    let(:viewer) { create(:user, language: "de", global_permissions: [:view_flightplan_dashboard]) }
+
+    current_user { viewer }
+
+    it "shows the dashboard in full width, without chat, split, worklist, inbox or approvals" do
+      get "/"
+      expect(response).to have_http_status(:ok)
+      expect(content.at_css("#fp-home[data-fp-chat='0'] > .fp-home-main #fp-dashboard")).to be_present
+      expect(content.at_css("[data-fp-dashboard-admin-only], #fp-questions-only")).to be_nil
+      expect(content.at_css("#fp-home > .fp-home-main [data-fp-chat-admin-only]")).to be_present
+      expect(content.at_css(".fp-home-chat, [data-fp-viewbar], [data-fp-split-handle], [data-fp-strip]")).to be_nil
+      expect(content.at_css("[data-fp-left-views], [data-fp-left-view='worklist'], #fp-inbox, [data-fp-shadow]")).to be_nil
+      expect(content.at_css("#fp-approve-bulk, #fp-approval-off")).to be_nil
+      expect(response.body).not_to include("<iframe", "localhost:8092/chat/", "data-fp-chat-tickets")
+      expect_no_upstream_blocks
+    end
+
+    it "sends the old dashboard address to the main page and keeps approvals admin-only" do
+      get "/flightplan/dashboard?bereich=ada-main"
+      expect(response).to redirect_to("/?bereich=ada-main")
+      get "/flightplan/approvals"
+      expect(response).to have_http_status(:forbidden)
+    end
+  end
+
   describe "anonymous", with_settings: { login_required: true } do
     it "sends the visitor to the login, as upstream does" do
       get "/"
+      expect(response).to redirect_to(%r{/login})
+    end
+
+    it "sends the visitor of the old dashboard address to the login (OP#4463)" do
+      get "/flightplan/dashboard"
       expect(response).to redirect_to(%r{/login})
     end
   end

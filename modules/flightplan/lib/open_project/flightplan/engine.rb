@@ -20,6 +20,13 @@ module OpenProject::Flightplan
            icon: "search",
            if: ->(project) { ::Flightplan::Research.visible_in?(project) }
 
+      # OP#4463: globale Berechtigung „ADA-Dashboard ansehen“ (Flightplan::DashboardAccess). Ohne Controller-Actions:
+      # Startseite und DashboardController prüfen sie selbst; Admins haben sie immer.
+      permission :view_flightplan_dashboard,
+                 {},
+                 permissible_on: :global,
+                 require: :loggedin
+
       # Das Menü zeigt einen Eintrag nur, wenn seine Action an eine Berechtigung gebunden ist (Muster wie modules/gantt).
       Rails.application.reloader.to_prepare do
         OpenProject::AccessControl.permission(:view_work_packages).tap do |permission|

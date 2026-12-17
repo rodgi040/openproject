@@ -352,6 +352,31 @@ RSpec.describe "Flightplan dashboard", :skip_csrf, type: :rails_request do
     end
   end
 
+  # OP#4463: Mit der globalen Berechtigung sieht ein Nicht-Admin das Dashboard, aber nur Pakete aus seinen Projekten
+  # und ohne Freigabe-Bedienung.
+  describe "as a project member with the global permission view_flightplan_dashboard" do
+    let(:role) { create(:project_role, permissions: %i[view_work_packages]) }
+    let(:viewer) do
+      create(:user, language: "de", member_with_roles: { ada => role }, global_permissions: [:view_flightplan_dashboard])
+    end
+
+    current_user { viewer }
+
+    it "lists only packages of visible projects and offers no approval" do
+      get "/"
+      expect(response).to have_http_status(:ok), response.body
+      expect(response.body).to include('id="fp-dashboard"')
+      ada_table = response.body[/data-bereich-table="ADA MAIN">.*?<\/table>/m]
+      expect(ada_table).to include("Wartet Eins", "Start Drei")
+      expect(response.body).not_to include("Frage Zwei", "Alt Vier", "alert(1)")
+      expect(response.body).not_to include('id="fp-approve-bulk"', 'data-fp-shadow')
+    end
+
+    it "changes nothing" do
+      expect { get "/" }.not_to change { [WorkPackage.maximum(:updated_at), Journal.count] }
+    end
+  end
+
   describe "anonymous" do
     current_user { User.anonymous }
 
