@@ -320,6 +320,9 @@ RSpec.describe "Flightplan chat thread", type: :rails_request do
     it "answers 403 for a non-admin" do
       member = create(:user, login: "leser", password: PASSWORD, password_confirmation: PASSWORD,
                              member_with_roles: { project => role })
+      # OP#4663: before meldet den Admin an; /login leitet Angemeldete nur weiter (AccountController#login), ohne
+      # neue Session liefe der Abruf weiter als Admin (200).
+      reset!
       login(member)
       get "/flightplan/chat/events", params: { wp: work_package.id }, headers: { "ACCEPT" => "application/json" }
 
