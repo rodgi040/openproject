@@ -166,7 +166,8 @@ RSpec.describe "Flightplan board", :skip_csrf, type: :rails_request do
       get "/", params: { board: { limits: { triage: 900 } } }
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("900")
+      # OP#4663: nur die Limit-Query prüfen; "900" allein kommt in der vollen Suite zufällig in Ids, Tokens oder Nonces vor.
+      expect(response.body).not_to match(/triage(?:%5D|\])=900/)
     end
 
     it "leaves the chat origin in CSP and does not render the board panel" do
